@@ -1,0 +1,21 @@
+package com.example.yproject.config;
+
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+@Configuration
+public class SpaWebConfig implements WebMvcConfigurer {
+
+  @Override
+  public void addViewControllers(ViewControllerRegistry registry) {
+    // ✅ /api/**, /assets/**, /favicon**, /logo**, /manifest.json 등은 포워딩하지 않음
+    registry.addViewController("/{spring:[a-zA-Z0-9-_]+}")
+            .setViewName("forward:/index.html");
+    registry.addViewController("/**/{spring:[a-zA-Z0-9-_]+}")
+            .setViewName("forward:/index.html");
+  }
+}
+
+
+

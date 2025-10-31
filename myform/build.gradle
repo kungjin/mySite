@@ -1,0 +1,94 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.5.6'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.example'
+version = '0.0.1-SNAPSHOT'
+description = 'Demo project for Spring Boot'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:3.0.5'
+
+    developmentOnly 'org.springframework.boot:spring-boot-devtools'
+
+    runtimeOnly 'com.h2database:h2'
+    runtimeOnly 'org.mariadb.jdbc:mariadb-java-client'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter-test:3.0.5'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+import org.gradle.internal.os.OperatingSystem
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 프론트엔드 통합 설정 (배포 시에만 빌드·복사)
+//   - 개발(bootRun)에는 절대 실행되지 않음
+//   - 배포 시: ./gradlew clean bootJar -PwithFrontend
+// ─────────────────────────────────────────────────────────────────────────────
+def frontendDir = rootProject.file("frontend")              // React 폴더
+def distDir     = new File(frontendDir, "dist")             // Vite build 결과
+def staticDir   = file("src/main/resources/static")         // Spring 정적 리소스
+
+// npm ci (변경시에만) – node_modules 캐시 활용
+tasks.register("npmInstall", Exec) {
+    onlyIf { frontendDir.exists() }
+    workingDir(frontendDir)
+    commandLine(
+        OperatingSystem.current().isWindows()
+            ? ["cmd", "/c", "npm", "ci"]
+            : ["sh", "-c", "npm ci"]
+    )
+    inputs.file(new File(frontendDir, "package-lock.json"))
+    outputs.dir(new File(frontendDir, "node_modules"))
+}
+
+// npm run build – prod 빌드 (플래그 있을 때만)
+tasks.register("npmBuild", Exec) {
+    onlyIf { frontendDir.exists() && (project.hasProperty("withFrontend") || project.hasProperty("prod")) }
+    dependsOn("npmInstall")
+    workingDir(frontendDir)
+    commandLine(
+        OperatingSystem.current().isWindows()
+            ? ["cmd", "/c", "npm", "run", "build"]
+            : ["sh", "-c", "npm run build"]
+    )
+    // 증분 빌드 입력/출력 선언
+    inputs.files(fileTree(frontendDir) {
+        include "src/**", "index.html", "vite.config.*", "package.json", "package-lock.json"
+    })
+    outputs.dir(distDir)
+}
+
+// dist → static 동기화 (이전 잔여물 정리)
+tasks.register("copyFrontend", Sync) {
+    dependsOn("npmBuild")
+    from(distDir)
+    into(staticDir)
+    onlyIf { distDir.exists() }
+}
+
+// 배포 산출물에만 프론트 포함 (assemble/bootJar 시 실행)
+tasks.named("bootJar") { dependsOn("copyFrontend") }
+tasks.named("assemble") { dependsOn("copyFrontend") }
+
+// 개발 편의: bootRun 시에는 프론트 빌드 절대 실행하지 않음
+// (과거의 processResources.dependsOn(copyFrontend) 같은 연결은 의도적으로 제거)

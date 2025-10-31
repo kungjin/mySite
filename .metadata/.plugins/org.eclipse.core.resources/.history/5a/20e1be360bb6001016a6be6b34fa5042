@@ -1,0 +1,24 @@
+package com.example.yproject.config;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+
+@Controller
+public class SpaWebConfig {
+
+    // 루트
+    @GetMapping("/")
+    public String root() {
+        return "forward:/index.html";
+    }
+
+    // /api 제외하고 점(.) 없는 모든 경로는 index.html로 포워드
+    @GetMapping({"/{path:^(?!api$).*$}", "/{path:^(?!api$).*$}/**/{subpath:[^\\.]*}"})
+    public String forward() {
+        return "forward:/index.html";
+    }
+}
+
+
+
+

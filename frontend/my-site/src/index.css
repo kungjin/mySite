@@ -1,0 +1,16 @@
+/* index.css (정리본) */
+:root{
+  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  /* color-scheme은 남겨도 OK (UA 스크롤바 등만 영향) */
+  color-scheme: light dark;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body{ margin:0; min-width:320px; }
+a{ color:inherit; text-decoration:none }
+

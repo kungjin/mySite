@@ -1,0 +1,21 @@
+package com.example.yproject.config;
+
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+@Configuration
+public class SpaWebConfig implements WebMvcConfigurer {
+  @Override
+  public void addViewControllers(ViewControllerRegistry registry) {
+    // ✅ 안정 버전 — /api/ 로 시작하지 않는 모든 경로를 index.html 로 포워드
+    registry.addViewController("/{spring:\\w+}")
+            .setViewName("forward:/index.html");
+    registry.addViewController("/**/{spring:\\w+}")
+            .setViewName("forward:/index.html");
+    registry.addViewController("/{spring:\\w+}/**{spring:?!(\\.js|\\.css|\\.png)$}")
+            .setViewName("forward:/index.html");
+  }
+}
+
+
